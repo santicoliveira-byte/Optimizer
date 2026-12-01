@@ -12,7 +12,15 @@ export default defineConfig({
   root: path.resolve(__dirname, 'src/renderer'),
   build: {
     outDir: path.resolve(__dirname, 'dist-renderer'),
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-icons': ['lucide-react']
+        }
+      }
+    }
   },
   server: {
     port: 5173,

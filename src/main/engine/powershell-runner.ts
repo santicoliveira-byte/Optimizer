@@ -140,6 +140,18 @@ export class PowerShellRunner {
     return res;
   }
 
+  /**
+   * Executes multiple PowerShell commands in a single powershell.exe process
+   * to avoid repeated 150-400ms process startup overhead during bulk tweaks.
+   */
+  public async runBatch(commands: string[], timeoutMs = 45000, allowElevation = true): Promise<PowerShellResult> {
+    if (commands.length === 0) {
+      return { stdout: '', stderr: '', exitCode: 0, success: true };
+    }
+    const combined = commands.join('\n');
+    return this.run(combined, timeoutMs, allowElevation);
+  }
+
   public async runJson<T = any>(command: string, timeoutMs = 30000): Promise<T | null> {
     const jsonCommand = `& {
       ${command}

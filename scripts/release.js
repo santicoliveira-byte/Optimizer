@@ -202,23 +202,18 @@ function main() {
           `- **Arena de Benchmark Oficial "Antes vs Depois"**: Teste de física de 1200 partículas, FPS Médio e 1% Lows.\n` +
           `- **Laboratório de Monitor & Periféricos**: Teste UFO Ghosting, Dead Pixel Finder e Polling Rate até 8000Hz.`;
       } else {
-        releaseNotes = `### 🚀 Novidades da versão ${newTag} - Fusão Net-Merge Multi-WAN (Wi-Fi + Ethernet)\n\n` +
-          `- **Net-Merge: Fusão de Redes Multi-WAN (Novo)**:\n` +
-          `  • Integração e engenharia reversa do motor Net-Merge baseado em Wintun e tun2socks para Windows.\n` +
-          `  • Agregação de largura de banda: combina Wi-Fi, Ethernet e Hotspots de telemóvel para somar a velocidade de download em jogos (Steam, Epic, EA) e navegadores.\n` +
-          `  • Telemetria ao vivo de Download/Upload combinado, fluxos paralelos e balanceamento dinâmico de tráfego por peso de conexão.\n` +
-          `  • Seletor individual de limite de banda por placa de rede (Ilimitado, 10, 25, 50, 100 Mbit/s).\n` +
-          `  • Desbloqueio da política do Windows Connection Manager (fMinimizeConnections=0) e WeakHostSend/WeakHostReceive para impedir que o Windows desligue o Wi-Fi ao ligar o cabo Ethernet.\n` +
-          `  • Ferramenta de 1 clique para limpeza e restauração de rotas virtuais (cleanup).\n` +
-          `- **Laboratório de Periféricos & Microfone Studio (Fix & Melhoria)**:\n` +
-          `  • Resolução definitiva do acesso ao microfone no Electron com permissões seguras para gravação de áudio de estúdio.\n` +
-          `  • Seletor de dispositivo de entrada para escolher entre auscultadores USB, placa dedicada ou microfone integrado.\n` +
-          `  • Diagnóstico inteligente com 1 clique para abrir as Definições de Privacidade do Windows (ms-settings:privacy-microphone) se o sistema bloquear a gravação.\n` +
-          `- **Suíte de Manutenção Pro & Streaming Optimizer (v2.5)**:\n` +
-          `  • Reparador SFC + DISM integrado, Limpador WinSxS profundo, TRIM de SSD manual e Anti-Indexação para jogos.\n` +
-          `  • Desinstalador de Bloatware Windows 11 (Cortana, Clipchamp, Teams, Widgets, OneDrive).\n` +
-          `  • Gestor de Arranque (Startup Manager) com medição de impacto no boot.\n` +
-          `  • Otimizador de Discord & OBS Studio com modo anti-drop de FPS e QoS DSCP 46.`;
+        releaseNotes = `### 🚀 Novidades da versão ${newTag} - Arquitetura, Performance & Segurança Ed25519\n\n` +
+          `- **Arranque & Bundle Otimizados (-55% JS Inicial)**:\n` +
+          `  • Implementação de Code-Splitting com \`React.lazy\` e \`Suspense\` em todas as secções e modais (bundle inicial reduzido de 732 kB para 332 kB).\n` +
+          `  • Remoção de dependências 3D não utilizadas (\`three\`, \`@splinetool/runtime\`).\n` +
+          `- **Segurança Assimétrica Ed25519 nas Licenças PRO**:\n` +
+          `  • Verificação criptográfica assimétrica Ed25519 (\`OPT-PRO2-...\`) no cliente usando apenas chave pública — impossível gerar chaves falsas a partir do código compilado.\n` +
+          `- **Motor PowerShell & Daemon Mais Leves**:\n` +
+          `  • Novo suporte \`runBatch\` no \`PowerShellRunner\` para executar múltiplos comandos num único processo.\n` +
+          `  • Polling adaptativo no \`GameBoosterDaemon\` (2.5s em jogo, 6s em idle) para poupar CPU em segundo plano.\n` +
+          `- **Arquitetura Modular & Contagem Dinâmica**:\n` +
+          `  • Handlers IPC extraídos de \`main.ts\` (1586 → 703 linhas) para módulos dedicados em \`src/main/ipc/\`.\n` +
+          `  • Contagem dinâmica de otimizações no Dashboard (500 itens reais) e novos testes de integridade de UI/arquitetura (112 testes a passar).`;
       }
       const notesFile = path.join(rootDir, 'release', 'release-notes.tmp');
       fs.writeFileSync(notesFile, releaseNotes, 'utf8');

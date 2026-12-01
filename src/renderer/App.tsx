@@ -1,29 +1,31 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense, lazy } from 'react';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
-import { CategoryView } from './components/CategoryView';
-import { HistoryBackupView } from './components/HistoryBackupView';
-import { ConfirmationModal } from './components/ConfirmationModal';
-import { GameModeView } from './components/GameModeView';
-import { LatencyPipelineView } from './components/LatencyPipelineView';
-import { DnsBenchmarkView } from './components/DnsBenchmarkView';
-import { GameRouterView } from './components/GameRouterView';
-import { ShaderCacheCleanerModal } from './components/ShaderCacheCleanerModal';
 import { Sidebar, MainSection, SectionStats } from './components/Sidebar';
 import { TopTabBar } from './components/TopTabBar';
-import { UwpDebloaterView } from './components/UwpDebloaterView';
-import { WindowsMaintenanceView } from './components/WindowsMaintenanceView';
-import { StartupManagerView } from './components/StartupManagerView';
-import { StreamingOptimizerView } from './components/StreamingOptimizerView';
-import { NetMergeView } from './components/NetMergeView';
-import { BottleneckCanIRunItView } from './components/BottleneckCanIRunItView';
-import { CpuZHardwareView } from './components/CpuZHardwareView';
-import { PeripheralsLabView } from './components/PeripheralsLabView';
-import { BenchmarkView } from './components/BenchmarkView';
-import { AutoUpdaterModal } from './components/AutoUpdaterModal';
-import { SettingsModal } from './components/SettingsModal';
-import { WhatsNewModal } from './components/WhatsNewModal';
 import { APP_VERSION } from './utils/version';
+
+// Lazy-loaded views and modals to reduce initial bundle size and speed up startup
+const CategoryView = lazy(() => import('./components/CategoryView').then(m => ({ default: m.CategoryView })));
+const HistoryBackupView = lazy(() => import('./components/HistoryBackupView').then(m => ({ default: m.HistoryBackupView })));
+const ConfirmationModal = lazy(() => import('./components/ConfirmationModal').then(m => ({ default: m.ConfirmationModal })));
+const GameModeView = lazy(() => import('./components/GameModeView').then(m => ({ default: m.GameModeView })));
+const LatencyPipelineView = lazy(() => import('./components/LatencyPipelineView').then(m => ({ default: m.LatencyPipelineView })));
+const DnsBenchmarkView = lazy(() => import('./components/DnsBenchmarkView').then(m => ({ default: m.DnsBenchmarkView })));
+const GameRouterView = lazy(() => import('./components/GameRouterView').then(m => ({ default: m.GameRouterView })));
+const ShaderCacheCleanerModal = lazy(() => import('./components/ShaderCacheCleanerModal').then(m => ({ default: m.ShaderCacheCleanerModal })));
+const UwpDebloaterView = lazy(() => import('./components/UwpDebloaterView').then(m => ({ default: m.UwpDebloaterView })));
+const WindowsMaintenanceView = lazy(() => import('./components/WindowsMaintenanceView').then(m => ({ default: m.WindowsMaintenanceView })));
+const StartupManagerView = lazy(() => import('./components/StartupManagerView').then(m => ({ default: m.StartupManagerView })));
+const StreamingOptimizerView = lazy(() => import('./components/StreamingOptimizerView').then(m => ({ default: m.StreamingOptimizerView })));
+const NetMergeView = lazy(() => import('./components/NetMergeView').then(m => ({ default: m.NetMergeView })));
+const BottleneckCanIRunItView = lazy(() => import('./components/BottleneckCanIRunItView').then(m => ({ default: m.BottleneckCanIRunItView })));
+const CpuZHardwareView = lazy(() => import('./components/CpuZHardwareView').then(m => ({ default: m.CpuZHardwareView })));
+const PeripheralsLabView = lazy(() => import('./components/PeripheralsLabView').then(m => ({ default: m.PeripheralsLabView })));
+const BenchmarkView = lazy(() => import('./components/BenchmarkView').then(m => ({ default: m.BenchmarkView })));
+const AutoUpdaterModal = lazy(() => import('./components/AutoUpdaterModal').then(m => ({ default: m.AutoUpdaterModal })));
+const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })));
+const WhatsNewModal = lazy(() => import('./components/WhatsNewModal').then(m => ({ default: m.WhatsNewModal })));
 
 import {
   AuditLogEntry,
@@ -808,7 +810,15 @@ export const App: React.FC = () => {
 
         {/* Dynamic Main View */}
         <main className="flex-1 overflow-y-auto p-6">
-          {searchQuery.trim().length > 0 ? (
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center h-64 text-xs text-gray-400 gap-2.5">
+                <div className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+                <span>A carregar módulo...</span>
+              </div>
+            }
+          >
+            {searchQuery.trim().length > 0 ? (
             /* Search Results View */
             <div className="space-y-4">
               <div className="bg-[#10172A] border border-[#1E293B] rounded-2xl p-5 flex items-center justify-between">
@@ -1055,24 +1065,29 @@ export const App: React.FC = () => {
               )}
             </>
           )}
+          </Suspense>
         </main>
       </div>
 
       {/* Confirmation Modal for [M] Moderate Items */}
       {pendingModerateItem && (
-        <ConfirmationModal
-          item={pendingModerateItem}
-          onConfirm={() => executeApply(pendingModerateItem.id)}
-          onCancel={() => setPendingModerateItem(null)}
-        />
+        <Suspense fallback={null}>
+          <ConfirmationModal
+            item={pendingModerateItem}
+            onConfirm={() => executeApply(pendingModerateItem.id)}
+            onCancel={() => setPendingModerateItem(null)}
+          />
+        </Suspense>
       )}
 
       {/* Shader Cache Cleaner Modal */}
       {isShaderModalOpen && (
-        <ShaderCacheCleanerModal
-          onClose={() => setIsShaderModalOpen(false)}
-          onSuccess={() => loadAllData()}
-        />
+        <Suspense fallback={null}>
+          <ShaderCacheCleanerModal
+            onClose={() => setIsShaderModalOpen(false)}
+            onSuccess={() => loadAllData()}
+          />
+        </Suspense>
       )}
 
       {/* Floating Live Progress Overlay for Gaming Mode & Profiles */}
@@ -1115,35 +1130,47 @@ export const App: React.FC = () => {
       )}
 
       {/* Auto Updater Modal */}
-      <AutoUpdaterModal
-        isOpen={isUpdaterOpen}
-        onClose={() => setIsUpdaterOpen(false)}
-        updateInfo={updateInfo}
-        onCheckUpdates={checkUpdates}
-        isChecking={isCheckingUpdate}
-      />
+      {isUpdaterOpen && (
+        <Suspense fallback={null}>
+          <AutoUpdaterModal
+            isOpen={isUpdaterOpen}
+            onClose={() => setIsUpdaterOpen(false)}
+            updateInfo={updateInfo}
+            onCheckUpdates={checkUpdates}
+            isChecking={isCheckingUpdate}
+          />
+        </Suspense>
+      )}
 
       {/* What's New & Release Highlights Welcome Modal */}
-      <WhatsNewModal
-        isOpen={isWhatsNewOpen}
-        onClose={handleCloseWhatsNew}
-        version={appVersion}
-      />
+      {isWhatsNewOpen && (
+        <Suspense fallback={null}>
+          <WhatsNewModal
+            isOpen={isWhatsNewOpen}
+            onClose={handleCloseWhatsNew}
+            version={appVersion}
+          />
+        </Suspense>
+      )}
 
       {/* Settings Modal (Theme Color, Language & PRO Activation) */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => {
-          setIsSettingsOpen(false);
-          if (window.optimizerApi?.licenseGetStatus) {
-            window.optimizerApi.licenseGetStatus().then((lic) => {
-              setIsPro(Boolean(lic?.isPro));
-            });
-          }
-        }}
-        initialTab={settingsInitialTab}
-        onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
-      />
+      {isSettingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => {
+              setIsSettingsOpen(false);
+              if (window.optimizerApi?.licenseGetStatus) {
+                window.optimizerApi.licenseGetStatus().then((lic) => {
+                  setIsPro(Boolean(lic?.isPro));
+                });
+              }
+            }}
+            initialTab={settingsInitialTab}
+            onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
+          />
+        </Suspense>
+      )}
 
       {/* Floating Notification Toast */}
       {notification && (

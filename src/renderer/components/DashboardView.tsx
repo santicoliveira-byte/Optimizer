@@ -469,7 +469,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               Otimização de Desempenho e Conectividade
             </h2>
             <p className="block w-full text-xs text-gray-300 leading-relaxed">
-              Catálogo completo de 364 otimizações seguras, documentadas e totalmente reversíveis.
+              Catálogo completo de {states.length > 0 ? states.length : 500} otimizações seguras, documentadas e totalmente reversíveis.
               Reduz a latência de entrada do rato e teclado, otimiza o bufferbloat da rede e liberta ciclos de CPU.
             </p>
 

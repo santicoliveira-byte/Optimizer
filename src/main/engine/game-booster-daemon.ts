@@ -26,6 +26,10 @@ export class GameBoosterDaemon {
   private pollingInterval: NodeJS.Timeout | null = null;
   private isPolling: boolean = false;
   private missedCheckCount: number = 0;
+  private idlePollsCount: number = 0;
+
+  private static readonly ACTIVE_POLL_MS = 2500;
+  private static readonly IDLE_POLL_MS = 6000;
 
   public static getInstance(): GameBoosterDaemon {
     if (!GameBoosterDaemon.instance) {
@@ -44,21 +48,39 @@ export class GameBoosterDaemon {
 
   public startDaemon() {
     if (this.pollingInterval) return;
-    this.pollingInterval = setInterval(async () => {
-      if (this.isPolling || !this.daemonEnabled) return;
-      this.isPolling = true;
-      try {
-        await this.checkRunningGames();
-      } catch {}
-      finally {
-        this.isPolling = false;
+    this.scheduleNextPoll();
+  }
+
+  private scheduleNextPoll() {
+    if (this.pollingInterval) {
+      clearTimeout(this.pollingInterval);
+      this.pollingInterval = null;
+    }
+    if (!this.daemonEnabled) return;
+
+    // Adaptive polling: 2.5s while a game is active, 6s when idle for >3 checks
+    const delayMs = this.activeGame || this.idlePollsCount < 3
+      ? GameBoosterDaemon.ACTIVE_POLL_MS
+      : GameBoosterDaemon.IDLE_POLL_MS;
+
+    this.pollingInterval = setTimeout(async () => {
+      if (!this.daemonEnabled) return;
+      if (!this.isPolling) {
+        this.isPolling = true;
+        try {
+          await this.checkRunningGames();
+        } catch {}
+        finally {
+          this.isPolling = false;
+        }
       }
-    }, 2500);
+      this.scheduleNextPoll();
+    }, delayMs);
   }
 
   public stopDaemon() {
     if (this.pollingInterval) {
-      clearInterval(this.pollingInterval);
+      clearTimeout(this.pollingInterval);
       this.pollingInterval = null;
     }
   }
@@ -94,8 +116,14 @@ export class GameBoosterDaemon {
 
   public setDaemonEnabled(enable: boolean): BoosterState {
     this.daemonEnabled = enable;
-    if (!enable && this.activeGame) {
-      this.revertBoost(this.activeGame);
+    if (!enable) {
+      this.stopDaemon();
+      if (this.activeGame) {
+        this.revertBoost(this.activeGame);
+      }
+    } else {
+      this.idlePollsCount = 0;
+      this.scheduleNextPoll();
     }
     return this.getState();
   }
@@ -111,12 +139,14 @@ export class GameBoosterDaemon {
     // New game started
     if (gameProcess && gameProcess !== this.activeGame) {
       this.missedCheckCount = 0;
+      this.idlePollsCount = 0;
       this.activeGame = gameProcess;
       await this.applyAutoBoost(gameProcess);
     }
     // Existing game still running
     else if (gameProcess && gameProcess === this.activeGame) {
       this.missedCheckCount = 0;
+      this.idlePollsCount = 0;
     }
     // Game not seen in this poll: debounce 6 cycles (~15s) to avoid closing overlay during map loads/transitions
     else if (!gameProcess && this.activeGame) {
@@ -127,6 +157,8 @@ export class GameBoosterDaemon {
         this.activeGame = null;
         await this.revertBoost(finishedGame);
       }
+    } else {
+      this.idlePollsCount++;
     }
 
     return this.getState();

@@ -27,6 +27,8 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
+*.pem
+license-keys-for-sale.txt
 
 # OS generated files
 Thumbs.db

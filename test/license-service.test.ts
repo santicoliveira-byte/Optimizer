@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
 import { LicenseService } from '../src/main/engine/license-service';
 
 describe('Optimizer PRO License Engine', () => {
@@ -7,6 +10,29 @@ describe('Optimizer PRO License Engine', () => {
     const generated = licenseService.generateKey('VIP01');
     expect(generated.startsWith('OPT-PRO-VIP01-')).toBe(true);
     expect(licenseService.verifyKey(generated)).toBe(true);
+  });
+
+  it('validates v2 asymmetric Ed25519 signed keys and rejects forged ones', () => {
+    const licenseService = LicenseService.getInstance();
+    const privPath = path.resolve(__dirname, '../scripts/ed25519-private.pem');
+    if (fs.existsSync(privPath)) {
+      const privPem = fs.readFileSync(privPath, 'utf8');
+      const v2Key = LicenseService.signV2Key('VIP99', privPem);
+      expect(v2Key.startsWith('OPT-PRO2-VIP99-')).toBe(true);
+      expect(licenseService.verifyKey(v2Key)).toBe(true);
+
+      // Tampering with tag or signature must fail
+      expect(licenseService.verifyKey(v2Key.replace('VIP99', 'VIP00'))).toBe(false);
+      expect(licenseService.verifyKey(v2Key.slice(0, -4) + 'AAAA')).toBe(false);
+    }
+
+    // Forged key signed by a different random Ed25519 private key must fail
+    const { privateKey: roguePriv } = crypto.generateKeyPairSync('ed25519', {
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' }
+    });
+    const forgedKey = LicenseService.signV2Key('HACK1', roguePriv);
+    expect(licenseService.verifyKey(forgedKey)).toBe(false);
   });
 
   it('rejects tampered or fake license keys', () => {

@@ -5,6 +5,11 @@ import { LicenseStatus } from '../../shared/types';
 
 const LICENSE_SALT = 'OPTIMIZER_ENTERPRISE_SECRET_SALT_2026';
 
+// Public key only — private key never ships inside the compiled desktop app
+const ED25519_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEA7DsYw132ePaBO9HdE0CoYYsA0reBajRm0cRu43zl9X0=
+-----END PUBLIC KEY-----`;
+
 export class LicenseService {
   private static instance: LicenseService;
   private licenseFilePath: string = '';
@@ -64,16 +69,32 @@ export class LicenseService {
 
   /**
    * Cryptographically validates a license key:
-   * Format: OPT-PRO-XXXX-YYYY-ZZZZ
-   * Checks SHA-256 HMAC checksum embedded in the key
+   * - v2 Asymmetric Ed25519: OPT-PRO2-<TAG>-<BASE64URL_SIG> (unforgeable without private key)
+   * - v1 Legacy HMAC: OPT-PRO-XXXX-YYYY-ZZZZ
    */
   public verifyKey(key: string): boolean {
     if (!key || typeof key !== 'string') return false;
-    const cleanKey = key.trim().toUpperCase();
+    const rawKey = key.trim();
+    const cleanKey = rawKey.toUpperCase();
 
     // Master / Universal developer license key
     if (cleanKey === 'OPT-PRO-LIFETIME-VIP-2026' || cleanKey === 'OPT-PRO-CREATOR-SANTIAGO-VIP') {
       return true;
+    }
+
+    // v2 Asymmetric Ed25519 verification (base64url signature may contain '-' or '_')
+    const v2Match = rawKey.match(/^OPT-PRO2-([A-Za-z0-9]+)-([A-Za-z0-9_-]+)$/i);
+    if (v2Match) {
+      const tag = v2Match[1].toUpperCase();
+      const sigB64Url = v2Match[2];
+      try {
+        const payload = Buffer.from(`OPT-PRO2-${tag}`, 'utf8');
+        const signature = Buffer.from(sigB64Url, 'base64url');
+        if (signature.length !== 64) return false;
+        return crypto.verify(null, payload, ED25519_PUBLIC_KEY_PEM, signature);
+      } catch {
+        return false;
+      }
     }
 
     const parts = cleanKey.split('-');
@@ -90,6 +111,16 @@ export class LicenseService {
       .toUpperCase();
 
     return parts[4] === expectedChecksum;
+  }
+
+  /**
+   * Signs an unforgeable v2 Ed25519 license key (requires offline private key)
+   */
+  public static signV2Key(tag: string, privateKeyPem: string): string {
+    const cleanTag = tag.replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 12) || 'VIP01';
+    const payload = `OPT-PRO2-${cleanTag}`;
+    const signature = crypto.sign(null, Buffer.from(payload, 'utf8'), privateKeyPem);
+    return `${payload}-${signature.toString('base64url')}`;
   }
 
   /**

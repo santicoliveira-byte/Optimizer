@@ -1,6 +1,6 @@
 {
   "name": "optimizer-desktop",
-  "version": "2.6.2",
+  "version": "2.7.0",
   "description": "Windows 10/11 Performance, Input Delay & Network Optimizer",
   "main": "dist-electron/main/main.js",
   "scripts": {
@@ -85,12 +85,9 @@
   "author": "Optimizer Team",
   "license": "MIT",
   "dependencies": {
-    "@splinetool/runtime": "^2.0.66",
-    "@types/three": "^0.186.0",
     "lucide-react": "^1.16.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "three": "^0.186.1"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",

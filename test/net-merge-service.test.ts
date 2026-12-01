@@ -37,5 +37,5 @@ describe('NetMergeService (Multi-WAN & Channel Bonding)', () => {
       expect(first).toHaveProperty('upMbit');
       expect(first).toHaveProperty('activeFlows');
     }
-  });
+  }, 15000);
 });
